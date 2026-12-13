@@ -8,7 +8,7 @@ import { EXOME_PARTS, NINE, hasRun, statusText, toolsText, partLabel, PENDING_CO
 
 const VERIFY_NOTE = 'Commands are being verified on public test data; each part is marked when it has run.';
 const LEDE = 'Nine steps from raw reads to the limitations table of a clinical report. Each part has one command to copy, one number to check and the usual way it goes wrong.';
-const DISCLAIMER = 'Educational material on public test data. Thresholds are common starting points; validate against your own laboratory’s policy.';
+const DISCLAIMER = 'Educational material on public test data. Thresholds are working conventions; check them against your own laboratory’s policy.';
 
 /* "Copy all nine" copies the nine stages; a setup part (part 0) has its own Copy button. */
 const READY = NINE.filter((p) => p.command !== '');
