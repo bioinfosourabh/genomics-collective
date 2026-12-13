@@ -6,7 +6,8 @@
 //   node scripts/check-exome-commands.mjs src/data/exome-commands.json
 //
 // Each part: { part, title, status, date, tools: { name: version },
-//              command, expected_output, repo_path, check, breaks_when }
+//              command, expected_output, repo_path, check, breaks_when,
+//              cannot_catch? }
 // A part 0, if present, is setup (getting the test data); it is shown before
 // part 1 and is not one of the nine stages.
 // A part counts as run only when its status says so ("Ran ...", "run",
@@ -30,6 +31,7 @@ export const EXOME_PARTS = list
     repo_path: str(p.repo_path),
     check: str(p.check),
     breaks_when: str(p.breaks_when),
+    cannot_catch: str(p.cannot_catch),
   }))
   .sort((a, b) => a.part - b.part);
 

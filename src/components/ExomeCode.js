@@ -136,10 +136,11 @@ export default function ExomeCode() {
                   {p.repo_path !== '' && (
                     <p className="form-note">Repository file: <span className="code-inline" id={`repo-${p.part}`}>{p.repo_path}</span></p>
                   )}
-                  {(p.check || p.breaks_when) && (
+                  {(p.check || p.breaks_when || p.cannot_catch) && (
                     <dl className="code-checks">
                       {p.check && <div className="track-build"><dt className="track-build-l">Check</dt><dd className="track-build-v">{p.check}</dd></div>}
                       {p.breaks_when && <div className="track-build code-break"><dt className="track-build-l">Breaks when</dt><dd className="track-build-v">{p.breaks_when}</dd></div>}
+                      {p.cannot_catch && <div className="track-build"><dt className="track-build-l">Cannot catch</dt><dd className="track-build-v">{p.cannot_catch}</dd></div>}
                     </dl>
                   )}
                 </section>
