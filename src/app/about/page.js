@@ -77,6 +77,16 @@ export default function AboutPage() {
         </div>
       </section>
 
+      {/* Why the name */}
+      <section className="sec sec-cream" id="name">
+        <div className="ctn">
+          <div style={{ maxWidth: 640 }}>
+            <R><h2 className="h-section h-md">Why the name</h2></R>
+            <R d={0.06}><p className="body-lg text-ink-55">Genomics Collective takes its name from the hive: many people, each doing one careful piece of work, building something no one could alone. It starts with training and is open to shared research.</p></R>
+          </div>
+        </div>
+      </section>
+
       {/* CTA */}
       <section className="sec sec-cream" style={{ paddingTop: 0, paddingBottom: 'clamp(60px, 8vw, 100px)' }}>
         <div className="ctn"><R>

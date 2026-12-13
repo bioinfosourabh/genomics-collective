@@ -377,14 +377,14 @@ function Hero() {
 
               {/* ── Copy (left) ── */}
               <div style={{ ...anim(0.08), display:'flex', flexDirection:'column', alignItems:'flex-start' }}>
-                <span className="eyebrow eyebrow-jade eyebrow-pill" style={{ marginBottom:26 }}>Exome first · RNA-seq and single cell next</span>
+                <span className="eyebrow eyebrow-jade eyebrow-pill" style={{ marginBottom:26 }}>Exome, RNA-seq and single-cell analysis</span>
                 <h1 style={{ fontFamily:"'Newsreader', Georgia, serif", fontSize:'clamp(40px,5.2vw,68px)', fontWeight:800, color:'#fff', marginBottom:26, lineHeight:0.94, letterSpacing:'-0.03em' }}>
                   Computational genomics,<br />
                   one checked step<br />
                   <em style={{ fontStyle:'italic', fontWeight:400, color:'var(--jade)' }}>at a time.</em>
                 </h1>
                 <p style={{ fontSize:'clamp(15px,1.35vw,18px)', color:'rgba(255,255,255,0.48)', lineHeight:1.84, maxWidth:460, marginBottom:38 }}>
-                  Live, practitioner-taught courses across exome, RNA-seq and single-cell analysis. The first is the germline exome, from FASTQ to clinical report: nine stages on public test data, and you leave with a working pipeline in your own GitHub repository. It is not open yet. Join the waitlist to hear when it is.
+                  Live, practitioner-taught training in exome, RNA-seq and single-cell analysis. Every step we teach is run on public test data first, and comes with the number to check and the fault that check can catch. No course is open yet. Join the waitlist to hear when the germline exome course opens.
                 </p>
                 <div style={{ display:'flex', gap:13, flexWrap:'wrap' }}>
                   <a href="#waitlist" className="btn btn-w">Join the waitlist →</a>
