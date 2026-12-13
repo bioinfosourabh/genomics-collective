@@ -14,7 +14,7 @@ const SVCS = [
   { icon: '◇', t: 'Clinical Interpretation Support', p: 'Expert support for variant classification, report review, clinical genomics quality assurance, and the development of interpretation frameworks tailored to your lab context and patient population.',
     items: ['ACMG/AMP germline variant classification review', 'AMP/ASCO/CAP somatic interpretation and actionability', 'Gene panel design, validation, and clinical utility assessment', 'Clinical report template development and standardization', 'Pharmacogenomics interpretation and CPIC integration', 'MDT preparation and case discussion support'] },
   { icon: '⬢', t: 'Training & Workshops', p: 'Customized institutional training programs for hospitals, research institutes, diagnostic labs, and pharmaceutical R&D groups. Tailored to your team level, data types, and clinical or research context.',
-    items: ['On-site and virtual workshop delivery', 'Custom curriculum design for your team and data', 'Hands-on labs using your institution\'s datasets', 'Train-the-trainer programs for sustainable knowledge transfer', 'Assessment and certification frameworks', 'Ongoing mentorship and office hours'] },
+    items: ['On-site and virtual workshop delivery', 'Custom curriculum design for your team and data', 'Hands-on labs on public test data', 'Train-the-trainer programs for sustainable knowledge transfer', 'Ongoing mentorship and office hours'] },
   { icon: '⬣', t: 'Data Infrastructure', p: 'Design and implementation of genomics data infrastructure — from storage architecture to compute environments to data governance frameworks that satisfy both scientific and regulatory requirements.',
     items: ['Genomics data lake architecture (S3, GCS, Azure Blob)', 'Compute environment setup: HPC, cloud, hybrid', 'Data governance and access control frameworks', 'FAIR data principles implementation', 'Metadata management and sample tracking systems', 'Cost optimization for cloud genomics workloads'] },
 ];
@@ -26,17 +26,17 @@ export default function ServicesPage() {
       <section className="page-hero">
         <div className="blob blob-a" /><div className="blob blob-b" /><div className="hero-refraction" /><div className="hero-dots" />
         <div className="ctn"><div className="ph-inner">
-          <R><span className="eyebrow eyebrow-jade eyebrow-pill">Services</span></R>
+          <R><span className="eyebrow eyebrow-jade eyebrow-pill">Planned services</span></R>
           <R d={0.08}><h1 className="ph-title">Analysis, consulting, and <span className="jade">pipeline engineering.</span></h1></R>
-          <R d={0.14}><p className="ph-copy">Beyond training — hands-on bioinformatics services for research groups, clinical labs, diagnostic companies, and pharma R&D. The same rigor we bring to education, applied to your genomics challenges.</p></R>
+          <R d={0.14}><p className="ph-copy">Services are planned for later and are not offered yet. For now the work is the first course: germline exome, from FASTQ to clinical report.</p></R>
         </div></div>
       </section>
       <Wave from="var(--t4)" to="var(--cream)" />
 
       <section className="sec sec-cream">
         <div className="ctn">
-          <R><span className="eyebrow eyebrow-teal">What we offer</span></R>
-          <R d={0.06}><h2 className="h-section h-md" style={{ marginBottom: 48 }}>End-to-end genomics support.</h2></R>
+          <R><span className="eyebrow eyebrow-teal">Planned</span></R>
+          <R d={0.06}><h2 className="h-section h-md" style={{ marginBottom: 48 }}>What may be offered later.</h2></R>
           <div className="svc-grid">
             {SVCS.map((s, i) => (
               <R key={i} d={0.05 + i * 0.04}>
@@ -56,8 +56,8 @@ export default function ServicesPage() {
         <div className="ctn"><R>
           <div className="cta-card">
             <div className="blob" style={{ width: 300, height: 300, top: -50, right: -50, background: 'rgba(93,219,181,0.08)', filter: 'blur(60px)', position: 'absolute' }} />
-            <div style={{ position: 'relative', zIndex: 2 }}><h2 className="cta-t">Need genomics support?</h2><p className="cta-p">Whether it is a one-time analysis, an ongoing partnership, or building your lab from scratch — we bring production-grade rigor to every engagement.</p></div>
-            <div className="cta-btns"><Link href="/contact" className="btn btn-w">Get in touch →</Link><Link href="/projects" className="btn btn-glass">See our work</Link></div>
+            <div style={{ position: 'relative', zIndex: 2 }}><h2 className="cta-t">Not offered yet.</h2><p className="cta-p">None of these services is available today. To hear when the first course opens, join the waitlist.</p></div>
+            <div className="cta-btns"><Link href="/contact" className="btn btn-w">Join the waitlist →</Link></div>
           </div>
         </R></div>
       </section>

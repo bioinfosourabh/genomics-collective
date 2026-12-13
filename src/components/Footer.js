@@ -7,7 +7,7 @@ export default function Footer() {
         <div className="ft-grid">
           <div>
             <div className="ft-brand"><span className="n-dot" /> Genomics Collective</div>
-            <p className="ft-desc">Rigorous genomics education for clinicians and researchers. From single-cell analysis to cancer genomics — depth over breadth, always.</p>
+            <p className="ft-desc">Practitioner-taught computational genomics, through live cohorts and workshops. First course: germline exome, from FASTQ to clinical report.</p>
           </div>
           <div>
             <div className="ft-h">Training</div>
@@ -16,15 +16,14 @@ export default function Footer() {
             ))}
           </div>
           <div>
-            <div className="ft-h">Services</div>
-            {['Analysis', 'Consulting', 'Pipeline Dev', 'Interpretation'].map(l => (
-              <Link key={l} href="/services" className="ft-a">{l}</Link>
-            ))}
+            <div className="ft-h">First course</div>
+            <Link href="/programs" className="ft-a">Germline exome</Link>
+            <Link href="/code/exome" className="ft-a">Copy the code</Link>
+            <Link href="/contact" className="ft-a">Join the waitlist</Link>
           </div>
           <div>
             <div className="ft-h">Connect</div>
-            <Link href="/contact" className="ft-a">Get in touch</Link>
-            <Link href="/programs" className="ft-a">Enrollment</Link>
+            <a href="https://www.linkedin.com/company/genomics-collective" className="ft-a" target="_blank" rel="noopener noreferrer">LinkedIn</a>
             <Link href="/" className="ft-a">Home</Link>
           </div>
         </div>

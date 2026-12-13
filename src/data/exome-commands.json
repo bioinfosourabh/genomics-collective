@@ -1,0 +1,171 @@
+{
+  "source": "index.html",
+  "note": "Each command is the exact text of the page's code block for that part. Parts with status 'ran' were run from one folder holding the pinned public test data, with plain 'bash', by tests/run_page_blocks.sh; expected_output lines are copied from that run's output, and '...' marks lines left out.",
+  "test_data": {
+    "source": "nf-core/test-datasets",
+    "branch": "modules",
+    "commit": "5c30c7272b4e3483236e6d5ab3afeb2d457ed0b0",
+    "licence": "MIT, as stated in that repository"
+  },
+  "parts": [
+    {
+      "part": 0,
+      "title": "Test data",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "curl": "8.5.0",
+        "GNU coreutils": "9.4",
+        "bedtools": "2.31.1"
+      },
+      "command": "# nf-core/test-datasets, branch modules, pinned commit\nbase=https://raw.githubusercontent.com/nf-core/test-datasets/5c30c7272b4e3483236e6d5ab3afeb2d457ed0b0/data/genomics/homo_sapiens\ncurl -fLO $base/illumina/fastq/test_1.fastq.gz\ncurl -fLO $base/illumina/fastq/test_2.fastq.gz\ncurl -fLO $base/genome/chr21/sequence/genome.fasta\ncurl -fLO $base/genome/chr21/sequence/genome.fasta.fai\ncurl -fLO $base/genome/chr21/sequence/genome.dict\ncurl -fLO $base/genome/chr21/sequence/chr21_gencode.gtf\ncurl -fLO $base/genome/chr21/germlineresources/gnomAD.r2.1.1.vcf.gz\ncurl -fLO $base/genome/chr21/germlineresources/gnomAD.r2.1.1.vcf.gz.tbi\n\n# every line must end in OK\nsha256sum -c <<'EOF'\nbae22d1ab233d9a746d7f6413dbc99f3c4a24b278eba97286940b3460f4dac97  test_1.fastq.gz\nd89ff7b7009e29c31f7722646dfec7fe6dd1ac90c2a82e631e59685065c9dddf  test_2.fastq.gz\n634829fe7eba3074f481818a448f7e504e19bdcb992d3388aad4de034739e0b2  genome.fasta\n2e601331315e6e04fc6c56b6ccce82676cb829b1025f87111d2932605101a420  genome.fasta.fai\nf6368abd435eb3cc59cc6f0ab0cc9e7895e6de8d7d74461de7c84c92bad3a629  genome.dict\n41372960a6f4d57bd41249f85051e16615ccb5f48dfe50a41aa9082d6f07c0a0  chr21_gencode.gtf\n2a003b515958a07a3e026a7f32809ac1f144865d24cf8efa2970be2002da9d0b  gnomAD.r2.1.1.vcf.gz\nf08f1dba78efd928f62a1965f06244d5110d51cd81ded56670b0d53ecea02bc1  gnomAD.r2.1.1.vcf.gz.tbi\nEOF\n\n# targets.bed: the coding exons (CDS) of the annotation, merged\nawk -F'\\t' -v OFS='\\t' '$3 == \"CDS\" {\n  match($0, /gene_name \"[^\"]+\"/)\n  print $1, $4 - 1, $5, substr($0, RSTART + 11, RLENGTH - 12)\n}' chr21_gencode.gtf \\\n  | sort -k1,1 -k2,2n \\\n  | bedtools merge -i - -c 4 -o distinct > targets.bed\n\n# genes.bed: one line per coding gene (GENCODE types\n# protein_coding, IG_*_gene and TR_*_gene)\nawk -F'\\t' -v OFS='\\t' '$3 == \"gene\" &&\n  /gene_type \"(protein_coding|IG_._gene|TR_._gene)\"/ {\n  match($0, /gene_name \"[^\"]+\"/)\n  print $1, $4 - 1, $5, substr($0, RSTART + 11, RLENGTH - 12)\n}' chr21_gencode.gtf \\\n  | sort -k1,1 -k2,2n > genes.bed\nwc -l targets.bed genes.bed",
+      "expected_output": "test_1.fastq.gz: OK\ntest_2.fastq.gz: OK\ngenome.fasta: OK\ngenome.fasta.fai: OK\ngenome.dict: OK\nchr21_gencode.gtf: OK\ngnomAD.r2.1.1.vcf.gz: OK\ngnomAD.r2.1.1.vcf.gz.tbi: OK\n  338 targets.bed\n   31 genes.bed",
+      "repo_path": "data/get_test_data.sh",
+      "check": "Every sha256sum line ends in OK.",
+      "breaks_when": ""
+    },
+    {
+      "part": 1,
+      "title": "Check the reads and the target file",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "GNU bash": "5.2.21",
+        "GNU coreutils": "9.4"
+      },
+      "command": "# the first read\nzcat test_1.fastq.gz | head -n 4\n\n# reads in R1 and R2: the numbers must match\necho $(( $(zcat test_1.fastq.gz | wc -l) / 4 ))\necho $(( $(zcat test_2.fastq.gz | wc -l) / 4 ))\n\n# BED chromosome names missing from the reference\ncomm -23 <(cut -f1 targets.bed | sort -u) \\\n         <(cut -f1 genome.fasta.fai | sort -u)",
+      "expected_output": "@normal#21#998579#1/1\nCCTTCTCCCTGCTGGGGTTGCTTGTCAGTAGCGGGCAAGGTAGGAGTGTGGCGCTTTATTGCATTTACTTTCCCTCCCCCTTCCCCCCGGCCAAGAGAGG\n+\n102302000331;3333;23133320233330*33/233333333333333/313232333/3;3;3/333000;11/00;;01//103*1032323233\n266736\n266736",
+      "repo_path": "scripts/01_check_inputs.sh",
+      "check": "The two read counts match, and the last command prints nothing.",
+      "breaks_when": "The BED uses “21” while the reference uses “chr21”: the last command then lists every name in the BED."
+    },
+    {
+      "part": 2,
+      "title": "Read QC with fastp",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "fastp": "1.0.1",
+        "jq": "1.7"
+      },
+      "command": "fastp -i test_1.fastq.gz -I test_2.fastq.gz \\\n      -o test.trimmed_1.fastq.gz \\\n      -O test.trimmed_2.fastq.gz \\\n      --json test.fastp.json \\\n      --html test.fastp.html --thread 2\n\n# fraction of bases at Q30 or above\njq '.summary.after_filtering.q30_rate' \\\n   test.fastp.json",
+      "expected_output": "Read1 after filtering:\ntotal reads: 266736\nQ30 bases: 0(0%)\n...\nFiltering result:\nreads passed filter: 533472\n...\n0",
+      "repo_path": "scripts/02_fastp_qc.sh",
+      "check": "q30_rate after filtering, as a fraction. 0.85 or more is a common convention, in line with Illumina instrument specifications (85% of bases above Q30 for 2 x 100 and 2 x 150 runs on NovaSeq 6000 v1.5 and NovaSeq X, lower for the longest reads); check your own laboratory's policy.",
+      "breaks_when": "The fraction is compared with 85 instead of 0.85, or harsh quality and length cut-offs remove reads you could have used."
+    },
+    {
+      "part": 3,
+      "title": "Align and sort",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "bwa-mem2": "2.2.1",
+        "samtools": "1.23.1"
+      },
+      "command": "bwa-mem2 index genome.fasta\nbwa-mem2 mem -t 1 \\\n  -R '@RG\\tID:test\\tSM:test\\tPL:ILLUMINA\\tLB:test_lib1' \\\n  genome.fasta \\\n  test.trimmed_1.fastq.gz test.trimmed_2.fastq.gz \\\n  | samtools sort -@ 2 -o test.sorted.bam -\nsamtools index test.sorted.bam\n\n# the \"primary mapped\" line holds the number to check\nsamtools flagstat test.sorted.bam",
+      "expected_output": "533472 + 0 in total (QC-passed reads + QC-failed reads)\n...\n533472 + 0 mapped (100.00% : N/A)\n533472 + 0 primary mapped (100.00% : N/A)\n...\n533472 + 0 properly paired (100.00% : N/A)\n...",
+      "repo_path": "scripts/03_align.sh",
+      "check": "The percentage on the “primary mapped” line. Above 99% is a common convention when the reads and the reference are the same species and build; check your own laboratory's policy.",
+      "breaks_when": "Wrong genome build: the reference is not the build that the target file and later resources use."
+    },
+    {
+      "part": 4,
+      "title": "Mark duplicates",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "GATK": "4.6.2.0",
+        "Picard": "3.4.0",
+        "OpenJDK": "21.0.13.1",
+        "mawk": "1.3.4"
+      },
+      "command": "gatk --java-options -Xmx4g MarkDuplicates \\\n  -I test.sorted.bam -O test.markdup.bam \\\n  -M test.markdup.metrics.txt --CREATE_INDEX true\n\n# PERCENT_DUPLICATION, found by its column name\nawk -F'\\t' '$1 == \"LIBRARY\" {\n  for (i = 1; i <= NF; i++)\n    if ($i == \"PERCENT_DUPLICATION\") col = i\n  next }\ncol && NF >= col { print \"PERCENT_DUPLICATION\", $col; exit }\n' test.markdup.metrics.txt",
+      "expected_output": "PERCENT_DUPLICATION 0.000532",
+      "repo_path": "scripts/04_mark_duplicates.sh",
+      "check": "PERCENT_DUPLICATION, a fraction. Under about 0.10 to 0.20 (10 to 20%) is a common convention for exomes; check your own laboratory's policy.",
+      "breaks_when": "Low-complexity library: too few distinct fragments went into sequencing."
+    },
+    {
+      "part": 5,
+      "title": "Coverage with mosdepth",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "mosdepth": "0.3.11",
+        "mawk": "1.3.4"
+      },
+      "command": "mosdepth --by targets.bed --thresholds 10,20,30 \\\n  --fast-mode test test.markdup.bam\n# targets under 95% of bases at 20x (column 6)\nzcat test.thresholds.bed.gz \\\n  | awk 'NR>1 && $6/($3-$2) < 0.95' \\\n  > test.low_coverage_targets.bed\nwc -l < test.low_coverage_targets.bed\n\n# fraction of all target bases at 20x or more\nzcat test.thresholds.bed.gz | awk 'NR>1 {\n  len += $3 - $2; b20 += $6 }\n  END { printf \"%.4f\\n\", b20 / len }'",
+      "expected_output": "33\n0.9669",
+      "repo_path": "scripts/05_coverage.sh",
+      "check": "The fraction of target bases at 20x or more. 0.95 or more is a common convention; check your own laboratory's policy.",
+      "breaks_when": "Only the mean is reported: a healthy mean can sit on top of targets with no usable depth."
+    },
+    {
+      "part": 6,
+      "title": "Call variants",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "GATK": "4.6.2.0",
+        "OpenJDK": "21.0.13.1",
+        "bcftools": "1.23.1"
+      },
+      "command": "gatk --java-options -Xmx4g HaplotypeCaller \\\n  -R genome.fasta -I test.markdup.bam -O test.g.vcf.gz \\\n  -ERC GVCF -L targets.bed --interval-padding 100\ngatk --java-options -Xmx4g GenotypeGVCFs \\\n  -R genome.fasta -V test.g.vcf.gz -O test.vcf.gz \\\n  -L targets.bed --interval-padding 100\n\n# SNV count, then Ti/Tv (column 5 of the TSTV line)\nbcftools stats test.vcf.gz > test.bcftools_stats.txt\ngrep '^SN.*number of SNPs:' test.bcftools_stats.txt\nawk -F'\\t' '$1 == \"TSTV\" { print \"Ti/Tv\", $5 }' \\\n  test.bcftools_stats.txt",
+      "expected_output": "SN\t0\tnumber of SNPs:\t7\nTi/Tv 0.00",
+      "repo_path": "scripts/06_call_variants.sh",
+      "check": "Ti/Tv of the SNVs. Near 3.0 to 3.3 is a common convention for the coding targets of an exome; the 100-base padding used here lowers it, as GATK notes. Check your own laboratory's policy. The ratio needs the thousands of SNVs of a real exome.",
+      "breaks_when": "The ratio is read from a handful of variants, as here: 7 SNVs cannot show whether calling worked."
+    },
+    {
+      "part": 7,
+      "title": "Annotate with Ensembl VEP",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "Ensembl VEP": "115.2",
+        "htslib (bgzip, tabix)": "1.23.1",
+        "bcftools": "1.23.1",
+        "GNU coreutils": "9.4"
+      },
+      "command": "# VEP reads a GTF only sorted, bgzipped and indexed\ngrep -v '^#' chr21_gencode.gtf \\\n  | sort -t$'\\t' -k1,1 -k4,4n -k5,5n \\\n  | bgzip -c > chr21_gencode.sorted.gtf.gz\ntabix -f -p gff chr21_gencode.sorted.gtf.gz\nvep --input_file test.vcf.gz --force_overwrite \\\n  --output_file test.vep.vcf.gz --vcf --symbol \\\n  --compress_output bgzip --fasta genome.fasta \\\n  --gtf chr21_gencode.sorted.gtf.gz \\\n  --custom gnomAD.r2.1.1.vcf.gz,gnomAD,vcf,exact,0,AF\nbcftools view -H test.vep.vcf.gz | wc -l\nbcftools view -H -i 'INFO/CSQ!=\".\"' test.vep.vcf.gz | wc -l",
+      "expected_output": "7\n7",
+      "repo_path": "scripts/07_annotate_vep.sh",
+      "check": "Every variant line carries a CSQ annotation: the two counts match.",
+      "breaks_when": "A frequency is read without ancestry: this command copies only the overall gnomAD frequency."
+    },
+    {
+      "part": 8,
+      "title": "Filter to rare, protein-altering variants",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "bcftools": "1.23.1",
+        "split-vep plugin": "bcftools 1.23.1",
+        "mawk": "1.3.4",
+        "GNU coreutils": "9.4"
+      },
+      "command": "bcftools +split-vep test.vep.vcf.gz -p vep_ -s all \\\n  -c vep_SYMBOL,vep_Consequence,vep_IMPACT,vep_gnomAD_AF:Float \\\n  -i '(vep_IMPACT=\"HIGH\" || vep_IMPACT=\"MODERATE\")\n      && (vep_gnomAD_AF<0.01 || vep_gnomAD_AF=\".\")' \\\n  -Oz -o test.rare_protein_altering.vcf.gz\n# count before and after\nbcftools view -H test.vep.vcf.gz | wc -l\nbcftools view -H test.rare_protein_altering.vcf.gz | wc -l\n# every transcript above MODIFIER, splice variants included\nbcftools +split-vep test.vep.vcf.gz -s all -d \\\n  -f '%POS %SYMBOL %Consequence %IMPACT %gnomAD_AF\\n' \\\n  | awk '$4 != \"MODIFIER\"' | sort -u",
+      "expected_output": "7\n4\n14965206 NRIP1 missense_variant MODERATE .\n15847750 USP25 missense_variant MODERATE .\n15849765 USP25 splice_polypyrimidine_tract_variant&intron_variant LOW .\n25592941 MRPL39 missense_variant MODERATE .\n26924451 ADAMTS5 missense_variant MODERATE .\n29326046 BACH1 splice_polypyrimidine_tract_variant&intron_variant LOW .",
+      "repo_path": "scripts/08_filter_variants.sh",
+      "check": "Count before and after. Every survivor is HIGH or MODERATE impact and below 1% or absent in the frequency file.",
+      "breaks_when": "Filtering on impact before checking splice variants: the filter drops them without a trace."
+    },
+    {
+      "part": 9,
+      "title": "Build the limitations table",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "bedtools": "2.31.1",
+        "mawk": "1.3.4",
+        "GNU coreutils": "9.4"
+      },
+      "command": "bedtools intersect -loj -b genes.bed \\\n  -a test.low_coverage_targets.bed \\\n  | awk -F'\\t' -v OFS='\\t' '{ print $1, $2, $3, $11,\n      $3 - $2, $6, sprintf(\"%.2f\", $6 / ($3 - $2)) }' \\\n  | sort -u -k1,1 -k2,2n -k4,4 > test.limitations.tsv\ncat test.limitations.tsv\n\n# targets under threshold, then table rows\nwc -l < test.low_coverage_targets.bed\nwc -l < test.limitations.tsv",
+      "expected_output": "chr21\t10649399\t10649706\tIGHV1OR21-1\t307\t0\t0.00\nchr21\t10649789\t10649835\tIGHV1OR21-1\t46\t0\t0.00\nchr21\t13622804\t13622875\tPOTED\t71\t66\t0.93\nchr21\t13624312\t13624329\tPOTED\t17\t0\t0.00\n...\nchr21\t29672982\t29673164\tGRIK1\t182\t105\t0.58\n33\n33",
+      "repo_path": "scripts/09_limitations_table.sh",
+      "check": "Every target under threshold appears in the table with its gene.",
+      "breaks_when": "Unseen written as absent: a region that was not covered is reported as a region with no variant."
+    }
+  ]
+}

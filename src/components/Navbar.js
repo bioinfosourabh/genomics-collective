@@ -8,8 +8,7 @@ const LINKS = [
   { label: 'Programs', href: '/programs' },
   { label: 'Method', href: '/method' },
   { label: 'Projects', href: '/projects' },
-  { label: 'Services', href: '/services' },
-  { label: 'Contact', href: '/contact' },
+  { label: 'Code', href: '/code/exome' },
 ];
 
 export default function Navbar() {
@@ -48,7 +47,7 @@ export default function Navbar() {
           ))}
         </div>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <Link href="/programs" className="n-cta">Enroll</Link>
+          <Link href="/contact" className="n-cta">Join the waitlist</Link>
           <button className="n-toggle" onClick={() => setOpen(v => !v)} aria-label="Menu">
             {open ? '×' : '☰'}
           </button>
