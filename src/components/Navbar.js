@@ -2,13 +2,15 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { RNASEQ_DRAFT } from '@/data/series-flags';
 
 const LINKS = [
   { label: 'About', href: '/about' },
   { label: 'Programs', href: '/programs' },
   { label: 'Method', href: '/method' },
   { label: 'Projects', href: '/projects' },
-  { label: 'Code', href: '/code/exome' },
+  // While the RNA-seq page is a draft there is one series, so Code goes straight to it.
+  { label: 'Code', href: RNASEQ_DRAFT ? '/code/exome' : '/code' },
 ];
 
 export default function Navbar() {
