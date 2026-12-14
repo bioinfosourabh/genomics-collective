@@ -3,7 +3,8 @@ import { useState, useRef, useId, useEffect } from 'react';
 import Link from 'next/link';
 
 /* Both values are read at build time. See .env.example. */
-const ENDPOINT = (process.env.NEXT_PUBLIC_WAITLIST_ENDPOINT || '').trim();
+/* Default: this site's own route, which stores each sign-up in the waitlist form's sheet. */
+const ENDPOINT = (process.env.NEXT_PUBLIC_WAITLIST_ENDPOINT || '/api/waitlist').trim();
 const CONTACT_EMAIL = (process.env.NEXT_PUBLIC_CONTACT_EMAIL || '').trim();
 
 const LINKEDIN_URL = 'https://www.linkedin.com/company/genomics-collective';
@@ -13,8 +14,9 @@ const TIMEOUT_MS = 15000;
 
 const ROLES = ['Student', 'Researcher', 'Bioinformatician', 'Clinician', 'Laboratory scientist', 'Other'];
 const INTERESTS = [
-  'Germline exome: FASTQ to clinical report',
-  'Another planned track',
+  'Germline exome',
+  'RNA-seq',
+  'Single-cell analysis',
   'A workshop for my team',
   'Not sure yet',
 ];
