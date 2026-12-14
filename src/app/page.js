@@ -332,10 +332,10 @@ function Hero() {
     setTimeout(() => setShimmer(false), 950);
   };
 
+  // A CSS animation, not script state: the hero text is in the page and visible
+  // even before (or without) the page's scripts.
   const anim = d => ({
-    opacity: ld ? 1 : 0,
-    transform: ld ? 'translateY(0)' : 'translateY(22px)',
-    transition: `opacity 1.1s cubic-bezier(0.22,1,0.36,1) ${d}s, transform 1.1s cubic-bezier(0.22,1,0.36,1) ${d}s`,
+    animation: `heroIn 1.1s cubic-bezier(0.22,1,0.36,1) ${d}s both`,
   });
 
   return (
