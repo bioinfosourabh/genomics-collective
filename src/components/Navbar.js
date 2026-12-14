@@ -2,14 +2,15 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { RNASEQ_DRAFT } from '@/data/series-flags';
 
 const LINKS = [
   { label: 'About', href: '/about' },
   { label: 'Programs', href: '/programs' },
   { label: 'Method', href: '/method' },
   { label: 'Projects', href: '/projects' },
-  { label: 'Services', href: '/services' },
-  { label: 'Contact', href: '/contact' },
+  // While the RNA-seq page is a draft there is one series, so Code goes straight to it.
+  { label: 'Code', href: RNASEQ_DRAFT ? '/code/exome' : '/code' },
 ];
 
 export default function Navbar() {
@@ -48,7 +49,7 @@ export default function Navbar() {
           ))}
         </div>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <Link href="/programs" className="n-cta">Enroll</Link>
+          <Link href="/contact" className="n-cta">Join the waitlist</Link>
           <button className="n-toggle" onClick={() => setOpen(v => !v)} aria-label="Menu">
             {open ? '×' : '☰'}
           </button>

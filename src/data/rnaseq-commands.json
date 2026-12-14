@@ -1,0 +1,189 @@
+{
+  "source": "index.html",
+  "note": "Each command is the exact text of the page's code block for that part. Parts with status 'ran' were run from one folder holding the pinned public test data, bash blocks with plain 'bash' and R blocks with 'Rscript', by tests/run_page_blocks.sh; expected_output lines are copied from that run's standard output. breaks_when also says what the check cannot catch; note is the page's caption under the output.",
+  "limits": "Mechanics exercise on a small test set, not findings: one chromosome, 124 genes, 70 of them tested, four genes holding 86 to 88% of the counted reads in every sample. This is a mechanics exercise, not a finding: the contrast was picked from three after looking at all of them (against the uninduced samples and run the same way, 2 hours gave 3 genes, 30 minutes gave 1 and wild type gave 7).",
+  "test_data": {
+    "source": "nf-core/test-datasets",
+    "branch": "rnaseq",
+    "commit": "9dd6d014f560e182047992834a8d267214fbccd1",
+    "licence": "MIT, as stated in that repository",
+    "reads": "real reads: S. cerevisiae total RNA-seq, GEO series GSE110004, cut down upstream to chromosome I and 50,000 read pairs per run"
+  },
+  "parts": [
+    {
+      "part": 0,
+      "title": "Test data",
+      "language": "bash",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "curl": "8.24.0",
+        "GNU coreutils": "9.4"
+      },
+      "command": "# nf-core/test-datasets, branch rnaseq, pinned commit\nbase=https://raw.githubusercontent.com/nf-core/test-datasets/9dd6d014f560e182047992834a8d267214fbccd1\nfor run in SRR6357073 SRR6357074 SRR6357075 \\\n           SRR6357079 SRR6357080 SRR6357081; do\n  curl -fLO $base/testdata/GSE110004/${run}_1.fastq.gz\n  curl -fLO $base/testdata/GSE110004/${run}_2.fastq.gz\ndone\ncurl -fLO $base/reference/transcriptome.fasta\ncurl -fLO $base/reference/genes.gtf\n\n# every line must end in OK\nsha256sum -c <<'EOF'\nc564e722216fb74116b237cc88d76cd33cf198216fb01fd9febd735a4503d18f  SRR6357073_1.fastq.gz\n599adca68abe6a6116802fb2134104cfcc545d397edb49c070e4a443831226f8  SRR6357073_2.fastq.gz\n4070413e6493a5c4bd01f9f123ccfa0ed1c449cf2f9618acf6c21b110bbd2c4e  SRR6357074_1.fastq.gz\n74d337290dde789a8992e7fcd57e3aa5550f43ff736d2bf5d8dcff44c0cde996  SRR6357074_2.fastq.gz\nb527be22d1862fcda1d5a038e66bdb1afdca5de3236d3e042669c6f515a14a39  SRR6357075_1.fastq.gz\naa7c234979c8e7db7732b80cf1fcde6d484ac9e8f2b1e94429c1b8fe6b87a669  SRR6357075_2.fastq.gz\n33c278ce6bc30310c96d0c6eb6645cd8be3d74119dccc37db8eecae779ada400  SRR6357079_1.fastq.gz\n138ad5e5f17e054c0d1cd1cc432a6381b1ec7220bd022ecb4d1c8d51b6af30b6  SRR6357079_2.fastq.gz\n174a350991b706b00d17db89e255c6254eb4e0eab03880645b72649d751e0387  SRR6357080_1.fastq.gz\n1f89097c883d93d6640fe51575236211330523ea60786768ce579e1ad4334ac3  SRR6357080_2.fastq.gz\nf54d4bf9332e2af49aac6ea98cf4d12061478949ba3fcb9410b46d968b5ade88  SRR6357081_1.fastq.gz\n9519d75273679d3da993632b41a6a857993e6c53d5644a05889eadc95c534177  SRR6357081_2.fastq.gz\n4f6a6733546b01a96a71f13c63215d9b854dfb1873c2fa484ed69707d6443ac3  transcriptome.fasta\n8d9e66311d90f14517cdb8683066d4b376547ea7c2153b05b510fb9ba7988835  genes.gtf\nEOF\n\n# the sample sheet: which run belongs to which condition\ncat > samples.csv <<'EOF'\nsample,condition\nSRR6357073,uninduced\nSRR6357074,uninduced\nSRR6357075,uninduced\nSRR6357079,induced_2h\nSRR6357080,induced_2h\nSRR6357081,induced_2h\nEOF",
+      "expected_output": "SRR6357073_1.fastq.gz: OK\nSRR6357073_2.fastq.gz: OK\nSRR6357074_1.fastq.gz: OK\nSRR6357074_2.fastq.gz: OK\nSRR6357075_1.fastq.gz: OK\nSRR6357075_2.fastq.gz: OK\nSRR6357079_1.fastq.gz: OK\nSRR6357079_2.fastq.gz: OK\nSRR6357080_1.fastq.gz: OK\nSRR6357080_2.fastq.gz: OK\nSRR6357081_1.fastq.gz: OK\nSRR6357081_2.fastq.gz: OK\ntranscriptome.fasta: OK\ngenes.gtf: OK",
+      "repo_path": "data/get_test_data.sh",
+      "check": "Every sha256sum line ends in OK.",
+      "breaks_when": ""
+    },
+    {
+      "part": 1,
+      "title": "Check the reads and the sample sheet",
+      "language": "bash",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "GNU bash": "5.2.21",
+        "GNU coreutils": "9.4",
+        "mawk": "1.3.4",
+        "gzip": "1.12"
+      },
+      "command": "# the name of every read in a FASTQ file\nnames() { zcat $1 | awk 'NR % 4 == 1 {print $1}'; }\n\n# per sample: read pairs, and read names that differ\n# between R1 and R2 (must be 0)\nfor s in $(tail -n +2 samples.csv | cut -d, -f1); do\n  paste <(names ${s}_1.fastq.gz) <(names ${s}_2.fastq.gz) \\\n    | awk -v s=$s '$1 != $2 {d++} END {print s, NR, d + 0}'\ndone\n\n# samples per condition\ntail -n +2 samples.csv | cut -d, -f2 | sort | uniq -c\n\n# two file names with the same reads inside, compared\n# after decompression (must print nothing)\nfor f in *_[12].fastq.gz; do\n  echo \"$(zcat $f | sha256sum | cut -c1-64) $f\"\ndone | sort | uniq -D -w 64",
+      "expected_output": "SRR6357073 50000 0\nSRR6357074 50000 0\nSRR6357075 50000 0\nSRR6357079 50000 0\nSRR6357080 50000 0\nSRR6357081 50000 0\n      3 induced_2h\n      3 uninduced",
+      "repo_path": "scripts/01_check_inputs.sh",
+      "check": "The third column is 0 for every sample. The labels are the ones you expect, each spelled one way, with the replicates you expect (three and three here). And the last command prints nothing.",
+      "breaks_when": "Two samples have their R2 files exchanged in the sheet. In the test the read counts still matched, 50,000 and 50,000, and the names that differ went from 0 to 50,000. Equal counts prove little here: every run of this test set was cut to 50,000 pairs. The last command caught a second fault that the names pass: R1 compressed again and saved as R2 (simulated), two files that differ byte for byte and hold the same reads. What this check cannot catch: both files of one sample entered under another sample's name, or R1 and R2 of one sample entered in each other's place. The files still pair and everything here passes. Part 6 is the first place that can show the first, and part 4 shows the second, as the opposite strand. A label typed two ways is in the count for you to read; nothing here stops on it.",
+      "note": "Six samples with 50,000 read pairs each and no name that differs, then three samples under each of the two labels. The last command printed nothing."
+    },
+    {
+      "part": 2,
+      "title": "Read QC with fastp",
+      "language": "bash",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "fastp": "1.0.1",
+        "jq": "1.7.1"
+      },
+      "command": "for s in $(tail -n +2 samples.csv | cut -d, -f1); do\n  fastp -i ${s}_1.fastq.gz -I ${s}_2.fastq.gz \\\n        -o $s.trimmed_1.fastq.gz \\\n        -O $s.trimmed_2.fastq.gz \\\n        --json $s.fastp.json \\\n        --html $s.fastp.html --thread 2\ndone\n\n# per sample: reads in, reads kept, and the fraction of\n# bases at Q30 or above before and after filtering\nfor s in $(tail -n +2 samples.csv | cut -d, -f1); do\n  jq -r --arg s $s '[$s,\n    .summary.before_filtering.total_reads,\n    .filtering_result.passed_filter_reads,\n    .summary.before_filtering.q30_rate,\n    .summary.after_filtering.q30_rate] | @tsv' \\\n    $s.fastp.json\ndone",
+      "expected_output": "SRR6357073\t100000\t95082\t0.910228\t0.938106\nSRR6357074\t100000\t95500\t0.910594\t0.936299\nSRR6357075\t100000\t96480\t0.926656\t0.94713\nSRR6357079\t100000\t95850\t0.914085\t0.938094\nSRR6357080\t100000\t96420\t0.928238\t0.948998\nSRR6357081\t100000\t96348\t0.927923\t0.948787",
+      "repo_path": "scripts/02_fastp_qc.sh",
+      "check": "Three numbers per sample: reads kept as a share of reads in, q30_rate before filtering, and q30_rate after. There is no universal pass mark. Read the samples against each other: one sample far from the rest is the signal. The repository script does that comparison too, and stops on a sample far from the median of the samples; its distances are values chosen for the exercise.",
+      "breaks_when": "One sample loses far more reads than the others. In the test, base quality was lowered in half of one sample's read pairs (a simulated fault). The sample kept 48% of its reads where the others kept 95 to 96%, and its q30_rate after filtering still read 0.94, because that number describes only the reads that survived. Before filtering it read 0.64 against 0.91. The opposite case, every base set to Q20 (also simulated): fastp kept 99.5% of the reads and q30_rate read 0. No one of the three numbers is enough. What these three numbers cannot catch: a problem that every sample shares, and a sample whose reads are a different length. With one sample cut to 36-base reads among 101-base samples (simulated), it kept 95.5% of its reads with q30_rate 0.92 and 0.94, in line with the rest. fastp's JSON also holds read1_mean_length; the repository script prints it and stops on that sample.",
+      "note": "Each sample keeps 95 to 96% of its 100,000 reads (50,000 pairs). Before filtering 91 to 93% of bases are at Q30 or above, and after filtering 94 to 95%."
+    },
+    {
+      "part": 3,
+      "title": "Quantify with salmon",
+      "language": "bash",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "salmon": "2.13.0",
+        "jq": "1.7.1",
+        "GNU coreutils": "9.4"
+      },
+      "command": "# transcript IDs in the FASTA and in the GTF\ngrep '^>' transcriptome.fasta | cut -c2- | cut -d' ' -f1 \\\n  | sort > fasta_ids.txt\ngrep -o 'transcript_id \"[^\"]*\"' genes.gtf | cut -d'\"' -f2 \\\n  | sort -u > gtf_ids.txt\n\n# records in the FASTA, then IDs found in only one file\nwc -l < fasta_ids.txt\ncomm -3 fasta_ids.txt gtf_ids.txt\n\nsalmon index -t transcriptome.fasta -i salmon_index -k 31\n\nfor s in $(tail -n +2 samples.csv | cut -d, -f1); do\n  salmon quant -i salmon_index -l A \\\n    -1 $s.trimmed_1.fastq.gz \\\n    -2 $s.trimmed_2.fastq.gz \\\n    -p 2 -o quant/$s\ndone\n\n# percentage of read pairs assigned to a transcript\nfor s in $(tail -n +2 samples.csv | cut -d, -f1); do\n  echo $s $(jq '.percent_mapped' \\\n    quant/$s/aux_info/meta_info.json)\ndone",
+      "expected_output": "125\nGfp_transgene_gene\nindexed 125 references (k=31, m=19)\nSRR6357073 84.43659157358911\nSRR6357074 84.02303664921466\nSRR6357075 84.35530679933665\nSRR6357079 83.80386019822639\nSRR6357080 84.06554656710226\nSRR6357081 83.31672686511396",
+      "repo_path": "scripts/03_salmon_quant.sh",
+      "check": "Three things. The ID comparison prints only names you expect: here one, Gfp_transgene_gene, the record of a transgene (a gene added to this strain in the lab), which the GTF does not annotate. The number of records salmon indexed equals the number in the FASTA, 125 and 125. And percent_mapped for every sample. There is no universal pass mark for it: it depends on the organism, the library and the reference. Compare the samples with each other.",
+      "breaks_when": "The reference is not the one the reads came from, or it is not whole. With the FASTA cut to its first 62 of 125 records (a simulated fault), the rate fell from 84% to between 13 and 19%; those records happen to carry about a fifth of the reads. With the 62 transcripts that have the fewest reads removed in their place (also simulated), the rate stayed at 83 to 84%. A mapping rate cannot show that a reference is complete, and only the ID comparison caught it, listing 62 names. With a sequence from another organism, salmon stopped by itself: 0 fragments mapped. With a second record that repeats the sequence of another (simulated), the two files agreed, 126 records and 125 indexed, and that comparison is the only thing that showed it. A low rate has other causes too, such as contamination, ribosomal RNA, adapter dimers and genomic DNA. In the test, with three read pairs in ten of one sample made to belong to nothing (simulated), that sample mapped at 59% against 83 to 84% in the others. No fixed pass mark says that; the comparison does. What this check cannot catch: a problem every sample shares.",
+      "note": "125 records in the FASTA, and one ID found in only one file, the GFP record. Then salmon's line about the index, 125 records again, and about 84% of read pairs assigned to a transcript in every sample (83.3 to 84.4%). The rate here also reflects how the test reads were chosen upstream, as reads of chromosome I. Where the other 16% come from has not been looked into."
+    },
+    {
+      "part": 4,
+      "title": "Confirm the library type",
+      "language": "bash",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "jq": "1.7.1"
+      },
+      "command": "# per sample: type used, fraction of pairs that agree\n# with it, pairs with an ISR match, pairs with an ISF\n# match, and the strand bias (ISF over ISR + ISF)\nfor s in $(tail -n +2 samples.csv | cut -d, -f1); do\n  jq -r --arg s $s '[$s, .expected_format,\n    .compatible_fragment_ratio, .ISR, .ISF,\n    .strand_mapping_bias] | @tsv' \\\n    quant/$s/lib_format_counts.json\ndone\n\n# what salmon itself concluded: the type it used, the\n# type it detected in the reads, and its warnings\nfor s in $(tail -n +2 samples.csv | cut -d, -f1); do\n  jq -c --arg s $s '[$s, .library_types[0],\n    .detected_library_type, [.diagnostics[].code]]' \\\n    quant/$s/aux_info/meta_info.json\ndone",
+      "expected_output": "SRR6357073\tISR\t0.9894991126010649\t36206\t4966\t0.12061595258913825\nSRR6357074\tISR\t0.9863555905202085\t36559\t5323\t0.12709517215032712\nSRR6357075\tISR\t0.9873586645314699\t37111\t5661\t0.1323529411764706\nSRR6357079\tISR\t0.9895045455665328\t36156\t3252\t0.08252131546894031\nSRR6357080\tISR\t0.9891150485673842\t36778\t3541\t0.0878245988243756\nSRR6357081\tISR\t0.9904012239056408\t36296\t3298\t0.08329544880537455\n[\"SRR6357073\",\"ISR\",\"ISR\",[]]\n[\"SRR6357074\",\"ISR\",\"ISR\",[]]\n[\"SRR6357075\",\"ISR\",\"ISR\",[]]\n[\"SRR6357079\",\"ISR\",\"ISR\",[]]\n[\"SRR6357080\",\"ISR\",\"ISR\",[]]\n[\"SRR6357081\",\"ISR\",\"ISR\",[]]",
+      "repo_path": "scripts/04_library_type.sh",
+      "check": "For every sample, in the second table: the type salmon used and the type it detected are both the type the lab says the library is, ISR here, and the list of warnings is empty. In the first table: the compatible fraction is close to 1, 0.986 to 0.990 here, and the strand bias is on the right side, near 0 for a reverse-stranded library, near 1 for a forward-stranded one and near 0.5 for an unstranded one.",
+      "breaks_when": "The type is set by hand and set wrong. Forced to ISF, the compatible fraction fell to between 0.09 and 0.15 and the mapped pairs to between 7 and 13%. Forced to IU, those two numbers passed: the compatible fraction read 1 and 84 to 85% of pairs mapped. salmon itself reported the fault. It detected ISR where it had been told IU, and recorded two warnings, library_type_mismatch and strand_bias_unstranded, which it also writes to the terminal. The same held for a forward-stranded library quantified as IU: detected ISF, the same two warnings, and a bias of 0.87 to 0.92. The cost, in one sample: an ORF (open reading frame, a stretch that could code for a protein) on the opposite strand of CDC19 went from 0 to 893 reads, and CDC19 lost 11.5% of its own. With R1 and R2 of one sample exchanged, salmon raised no warning and used ISF for that sample: only the comparison with what the lab says caught it. What this check cannot catch: a small share of flipped pairs. With the mates of one pair in 25 exchanged (simulated), salmon reported ISR at 0.955 compatible and no warning. At one pair in ten it warned, high_incompatible_fraction, with the compatible fraction still at 0.90.",
+      "note": "All six samples: ISR used, about 0.99 of mapped pairs compatible, and a strand bias of 0.08 to 0.13. Then salmon's own record: ISR used, ISR detected, and an empty list of warnings. The two count columns are pairs with a match in the ISR and in the ISF orientation. They are not pairs on each strand: a pair that matches two overlapping genes on opposite strands is counted in both. In SRR6357073 the two columns add up to 41,172, more than its 40,142 mapped pairs. That is why the bias is 0.08 to 0.13 here and not nearer 0. Two short ORFs are annotated antisense, on the opposite strand, inside two highly expressed genes, CDC19 and SSA1. With those two records taken out of the reference, the bias fell to under 0.01."
+    },
+    {
+      "part": 5,
+      "title": "Gene-level counts with tximport",
+      "language": "R",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "R": "4.5.3",
+        "tximport": "1.38.2",
+        "readr": "2.2.0"
+      },
+      "command": "library(tximport)\n\nsamples <- read.csv(\"samples.csv\")\nfiles <- file.path(\"quant\", samples$sample, \"quant.sf\")\nnames(files) <- samples$sample\n\n# transcript-to-gene table from the GTF\ngtf <- read.delim(\"genes.gtf\", header = FALSE,\n                  comment.char = \"#\", quote = \"\")\ntr <- gtf$V9[gtf$V3 == \"transcript\"]\ntx2gene <- data.frame(\n  tx   = sub('.*transcript_id \"([^\"]+)\".*', \"\\\\1\", tr),\n  gene = sub('.*gene_id \"([^\"]+)\".*', \"\\\\1\", tr))\n\n# both ways: quantified transcripts that have no gene\n# and the reads they carry, then transcripts in the\n# table that were never quantified\nq <- read.delim(files[1])\nno_gene <- !(q$Name %in% tx2gene$tx)\nq$Name[no_gene]\nsum(q$NumReads[no_gene])\nsetdiff(tx2gene$tx, q$Name)\n# stop unless the only one is the record we expect\nstopifnot(q$Name[no_gene] == \"Gfp_transgene_gene\",\n          length(setdiff(tx2gene$tx, q$Name)) == 0)\n\ntxi <- tximport(files, type = \"salmon\", tx2gene = tx2gene)\ndim(txi$counts)\nround(colSums(txi$counts))\nsaveRDS(txi, \"txi.rds\")",
+      "expected_output": "[1] \"Gfp_transgene_gene\"\n[1] 0\ncharacter(0)\n[1] 124   6\nSRR6357073 SRR6357074 SRR6357075 SRR6357079 SRR6357080 SRR6357081 \n     40142      40121      40693      40163      40528      40137 ",
+      "repo_path": "scripts/05_gene_counts.R",
+      "check": "The transcripts that have no gene, by name, the reads they carry, and the transcripts never quantified. Here one has no gene, Gfp_transgene_gene, with 0 reads, and none is unquantified. Go by the names, not by a percentage of reads: a threshold hides a lost gene.",
+      "breaks_when": "The FASTA and the GTF do not describe the same transcripts. With the most expressed transcript removed from the GTF (a simulated fault), tximport still ran, and 40 to 52% of each sample's reads were missing from the gene counts. With a transcript of a few hundred reads removed in its place (YAL012W, also simulated), under 1% of the reads went missing and a gene vanished all the same. The block stops on its name. A transcript that was never quantified has two possible causes: the FASTA behind the index is not the one the annotation describes, or salmon dropped a record whose sequence repeats another's (part 3). What this check cannot catch: a gene missing from both the FASTA and the GTF. Nothing names it. In the test (simulated), every part passed with 123 genes in place of 124.",
+      "note": "One transcript without a gene, carrying 0 reads, and none left unquantified: character(0) is what R prints for an empty set of names. Then the size of the count table, 124 genes by 6 samples, and the reads counted per sample, which equal salmon's totals."
+    },
+    {
+      "part": 6,
+      "title": "Look at the samples before testing",
+      "language": "R",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "R": "4.5.3",
+        "DESeq2": "1.50.2"
+      },
+      "command": "library(DESeq2)\n\nsamples <- read.csv(\"samples.csv\")\ncoldata <- data.frame(row.names = samples$sample,\n                      condition = factor(samples$condition))\ntxi <- readRDS(\"txi.rds\")\n\n# no design is needed to look at samples\ndds <- DESeqDataSetFromTximport(txi, coldata, design = ~ 1)\n\n# keep genes with 10 or more reads in 3 or more samples\nkeep <- rowSums(counts(dds) >= 10) >= 3\nvsd <- varianceStabilizingTransformation(dds[keep, ],\n                                         blind = TRUE)\n\npca <- plotPCA(vsd, intgroup = \"condition\",\n               returnData = TRUE)\nround(100 * attr(pca, \"percentVar\"), 1)\npca[, c(\"PC1\", \"PC2\", \"condition\")]\n\n# each sample's nearest sample: same condition?\nd <- as.matrix(dist(t(assay(vsd))))\ndiag(d) <- NA\nnearest <- apply(d, 1, which.min)\ndata.frame(condition = coldata$condition,\n           nearest = coldata$condition[nearest],\n           row.names = rownames(d))\n# samples whose nearest sample is from the other condition\nsum(coldata$condition != coldata$condition[nearest])",
+      "expected_output": "[1] 43.1 23.8\n                  PC1        PC2  condition\nSRR6357073 -1.1024473  0.8921450  uninduced\nSRR6357074 -1.3194797 -0.7358476  uninduced\nSRR6357075 -0.6436848 -0.2061420  uninduced\nSRR6357079  0.9890238  1.2113443 induced_2h\nSRR6357080  0.8176531 -0.3265955 induced_2h\nSRR6357081  1.2589348 -0.8349043 induced_2h\n            condition    nearest\nSRR6357073  uninduced  uninduced\nSRR6357074  uninduced  uninduced\nSRR6357075  uninduced  uninduced\nSRR6357079 induced_2h induced_2h\nSRR6357080 induced_2h induced_2h\nSRR6357081 induced_2h induced_2h\n[1] 0",
+      "repo_path": "scripts/06_sample_qc.R",
+      "check": "The last number is 0: each sample's nearest sample is from its own condition. This is a rule of thumb, and a weak one with three samples a group. Replicates need not group when the effect is small.",
+      "breaks_when": "Two samples carry each other's condition in the sample sheet. With SRR6357075 and SRR6357079 exchanged, 3 of 6 samples had a nearest sample from the other condition. Go back to the lab record; do not relabel a sample to tidy the plot. What this check cannot catch. Labels that are wrong for every sample at once: with all six inverted it still read 0, part 7 passed too, and every difference between the two groups came out with the opposite sign. And a batch that coincides with the condition, such as all samples of one condition prepared on another day: the groups then separate for two reasons at once. In the test, with half of the tested genes shifted in the three induced samples (simulated in the count table), this part read 0, every later part passed, and 14 genes came out below the cut-off where the real counts give 3.",
+      "note": "PC1 holds 43.1% of the variance of these 70 genes, and on it the three uninduced samples sit on one side and the three induced samples on the other. Every sample sits nearest to a sample of its own condition. This is a mechanics exercise, not a finding: the contrast was picked from three after looking at all of them (against the uninduced samples and run the same way, 2 hours gave 3 genes, 30 minutes gave 1 and wild type gave 7). The pass rests on few genes: without the three genes reported in part 8, 3 of the 6 samples sit nearer the other condition, and on the 30-minute samples of the same study this check fails with correct labels."
+    },
+    {
+      "part": 7,
+      "title": "Fit DESeq2: design and reference level",
+      "language": "R",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "R": "4.5.3",
+        "DESeq2": "1.50.2"
+      },
+      "command": "library(DESeq2)\n\nsamples <- read.csv(\"samples.csv\")\ncoldata <- data.frame(row.names = samples$sample,\n                      condition = factor(samples$condition))\ntxi <- readRDS(\"txi.rds\")\n\n# the labels in the sheet, and the samples in each\ntable(coldata$condition)\n\n# the design\ndds <- DESeqDataSetFromTximport(txi, coldata,\n                                design = ~ condition)\n\n# the genes to test; the others are written down for part 9\nkeep <- rowSums(counts(dds) >= 10) >= 3\nwriteLines(rownames(dds)[!keep], \"genes_not_tested.txt\")\n\n# the reference level, then the fit. Read the name\n# before you read any fold change\ndds$condition <- relevel(dds$condition, ref = \"uninduced\")\ndds <- DESeq(dds[keep, ])\nresultsNames(dds)\nsaveRDS(dds, \"dds.rds\")",
+      "expected_output": "\ninduced_2h  uninduced \n         3          3 \n[1] \"Intercept\"                         \"condition_induced_2h_vs_uninduced\"",
+      "repo_path": "scripts/07_deseq2.R",
+      "check": "Two things. The labels are exactly the ones you expect, with the samples you expect under each: induced_2h 3 and uninduced 3. And the coefficient name reads condition_induced_2h_vs_uninduced: treated over reference.",
+      "breaks_when": "The reference level is not set. In the test the coefficient then read condition_uninduced_vs_induced_2h, and the log2 fold change of YAL005C came out as 1.068 where it should be -1.068. A label nobody asked for is the second way. With one sample's label typed Uninduced (simulated), the block ran on and fitted a model with three levels; the count at the top, Uninduced 1, is the only thing that shows it. The repository script stops there: in step 1 on a label carried by one sample, and in step 7 on any label it was not told to expect, as it did on a sheet with four conditions when two were named. What this check cannot catch: labels that are wrong but expected. The name says which label is the numerator, not that the samples carry the right label. With all six labels inverted the name read as expected, and YAL005C came out as 1.068.",
+      "note": "Three samples under each of the two labels, then the coefficients of the model. The second names the comparison: induced for 2 hours over uninduced. This is a mechanics exercise, not a finding: the contrast was picked from three after looking at all of them (against the uninduced samples and run the same way, 2 hours gave 3 genes, 30 minutes gave 1 and wild type gave 7)."
+    },
+    {
+      "part": 8,
+      "title": "Shrink the fold changes, then read the results",
+      "language": "R",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "R": "4.5.3",
+        "DESeq2": "1.50.2",
+        "apeglm": "1.32.0"
+      },
+      "command": "library(DESeq2)\n\ndds  <- readRDS(\"dds.rds\")\ncoef <- \"condition_induced_2h_vs_uninduced\"\n\nres <- results(dds, name = coef, alpha = 0.05)\nshr <- lfcShrink(dds, coef = coef, type = \"apeglm\")\nsummary(res)\n\ntab <- data.frame(baseMean = round(res$baseMean, 1),\n                  log2FC   = round(res$log2FoldChange, 3),\n                  lfcSE    = round(res$lfcSE, 3),\n                  shrunk   = round(shr$log2FoldChange, 3),\n                  padj     = signif(res$padj, 3),\n                  row.names = rownames(res))\n\n# the three largest fold changes before shrinkage, the\n# raw counts behind them, then the three largest after\ntop <- head(tab[order(-abs(tab$log2FC)), ], 3)\ntop\ncounts(dds)[rownames(top), ]\nhead(tab[order(-abs(tab$shrunk)), ], 3)\nwrite.csv(tab, \"results.csv\")",
+      "expected_output": "\nout of 70 with nonzero total read count\nadjusted p-value < 0.05\nLFC > 0 (up)       : 0, 0%\nLFC < 0 (down)     : 3, 4.3%\noutliers [1]       : 0, 0%\nlow counts [2]     : 0, 0%\n(mean count < 9)\n[1] see 'cooksCutoff' argument of ?results\n[2] see 'independentFiltering' argument of ?results\n\n        baseMean log2FC lfcSE shrunk     padj\nYAL005C   4627.3 -1.068 0.081 -1.056 4.17e-38\nYAL061W     46.5  0.894 0.641  0.084 9.52e-01\nYAL039C     15.1 -0.808 0.487 -0.140 8.49e-01\n        SRR6357073 SRR6357074 SRR6357075 SRR6357079 SRR6357080 SRR6357081\nYAL005C       5789       5723       6357       2960       3333       3132\nYAL061W         15         26         54         31         61        102\nYAL039C         15         19         21         11          9         15\n        baseMean log2FC lfcSE shrunk     padj\nYAL005C   4627.3 -1.068 0.081 -1.056 4.17e-38\nYAL038W   5374.4 -0.803 0.077 -0.790 3.45e-24\nYAL003W    773.1 -0.691 0.096 -0.668 1.12e-11",
+      "repo_path": "scripts/08_shrink_results.R",
+      "check": "Next to every large fold change: lfcSE, baseMean, padj, and the counts themselves. A padj cut-off of 0.05 is a convention. It aims at a false discovery rate of 5%: among the genes called, at most about 5% false calls on average. State the cut-off you use.",
+      "breaks_when": "Genes are ranked by the unshrunken fold change. Here the second largest was YAL061W: 0.894, with padj 0.95. Its read numbers are ordinary: a baseMean of 46.5, where the median of the 70 genes is 44.3. Its replicates disagree, 15, 26 and 54 reads against 31, 61 and 102, and its lfcSE is 0.641 where the median is 0.295. After shrinkage it is 0.084. The third, YAL039C, is the low-count case: -0.808 from a baseMean of 15.1, shrunk to -0.140. After shrinkage the three largest are the three genes with padj below 0.05. What this part cannot catch: anything. It prints, and nothing stops; the reading is yours.",
+      "note": "The first lines are DESeq2's own summary. In this subset three genes have padj below 0.05, and all three have a negative fold change. Then the three largest fold changes before shrinkage, the raw counts behind them with one column per sample, and the three largest after. This is a mechanics exercise, not a finding: the contrast was picked from three after looking at all of them (against the uninduced samples and run the same way, 2 hours gave 3 genes, 30 minutes gave 1 and wild type gave 7). The three genes say nothing about the biology."
+    },
+    {
+      "part": 9,
+      "title": "Report what was tested and what was not",
+      "language": "R",
+      "status": "ran",
+      "date": "2026-12-13",
+      "tools": {
+        "R": "4.5.3",
+        "tximport": "1.38.2",
+        "DESeq2": "1.50.2",
+        "apeglm": "1.32.0"
+      },
+      "command": "tab     <- read.csv(\"results.csv\", row.names = 1)\ndropped <- readLines(\"genes_not_tested.txt\")\n\n# the annotated genes, read from the GTF itself\ngtf <- read.delim(\"genes.gtf\", header = FALSE,\n                  comment.char = \"#\", quote = \"\")\ngenes <- unique(sub('.*gene_id \"([^\"]+)\".*', \"\\\\1\", gtf$V9))\n\n# gene by gene: every annotated gene is in exactly one\n# list, and no other gene is listed\nlisted <- c(dropped, rownames(tab))\nc(annotated     = length(genes),\n  not_tested    = length(dropped),\n  in_results    = nrow(tab),\n  in_neither    = length(setdiff(genes, listed)),\n  listed_twice  = sum(duplicated(listed)),\n  not_annotated = length(setdiff(listed, genes)))\nstopifnot(setequal(genes, listed), !anyDuplicated(listed))\n\nsignificant <- !is.na(tab$padj) & tab$padj < 0.05\nc(padj_is_NA      = sum(is.na(tab$padj)),\n  padj_below_0.05 = sum(significant))\n\n# versions, for the report\nR.version.string\nsapply(c(\"tximport\", \"DESeq2\", \"apeglm\"),\n       function(p) as.character(packageVersion(p)))",
+      "expected_output": "    annotated    not_tested    in_results    in_neither  listed_twice \n          124            54            70             0             0 \nnot_annotated \n            0 \n     padj_is_NA padj_below_0.05 \n              0               3 \n[1] \"R version 4.5.3 (2026-03-11)\"\ntximport   DESeq2   apeglm \n\"1.38.2\" \"1.50.2\" \"1.32.0\" ",
+      "repo_path": "scripts/09_report.R",
+      "check": "Every annotated gene is in exactly one list: 124 genes, 54 not tested and 70 in the results table, with none in neither list, none listed twice and none that the annotation does not hold.",
+      "breaks_when": "The list of genes removed before testing is missing, stale or incomplete, and genes that were never tested are read as “not significant”. In the test, with the list emptied, 54 annotated genes were in neither list and the block stopped. It also stopped on a list of the right length with one wrong gene in it. What this check cannot catch: an annotation that is itself missing a gene. It takes the GTF as given, and part 5 is where a gene missing from the GTF shows.",
+      "note": "124 genes in the annotation: 54 not tested and 70 in the results table, of which 3 have padj below 0.05. Of the 54, 24 have no reads in any sample and 30 were removed by the optional pre-filter. This is a mechanics exercise, not a finding: the contrast was picked from three after looking at all of them (against the uninduced samples and run the same way, 2 hours gave 3 genes, 30 minutes gave 1 and wild type gave 7). Then the versions."
+    }
+  ]
+}

@@ -4,12 +4,18 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 export function useInView(threshold = 0.12) {
   const ref = useRef(null);
   const [v, setV] = useState(false);
+  // armed stays false on the server and until the page's scripts run, so content is
+  // visible without JavaScript; only then is anything below the fold hidden for its reveal.
+  const [armed, setArmed] = useState(false);
   useEffect(() => {
     const el = ref.current; if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < window.innerHeight && r.bottom > 0) { setV(true); setArmed(true); return; }
+    setArmed(true);
     const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setV(true); obs.disconnect(); } }, { threshold });
     obs.observe(el); return () => obs.disconnect();
   }, [threshold]);
-  return [ref, v];
+  return [ref, v || !armed];
 }
 
 export function R({ children, d = 0, className = '' }) {
